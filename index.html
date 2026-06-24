@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>인테리어 견적 비교</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  background: #F7F6F3;
+  color: #1A1A1A;
+  min-height: 100vh;
+  padding: 32px 20px 120px;
+}
+
+.page { max-width: 1100px; margin: 0 auto; }
+
+.page-header { margin-bottom: 28px; }
+.page-icon { font-size: 34px; margin-bottom: 8px; display: block; }
+h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 6px; }
+.page-meta span {
+  display: inline-block; background: #EBEBEA; border-radius: 4px;
+  padding: 2px 8px; margin-right: 6px; font-size: 12px; color: #555;
+}
+
+/* ── 테이블 래퍼 (가로 스크롤) ── */
+.table-wrap { overflow-x: auto; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+/* 컬럼 너비 */
+col.col-check  { width: 32px; }
+col.col-item   { width: 220px; }
+col.col-vendor { width: 130px; }
+col.col-add    { width: 48px; }
+
+/* 헤더 */
+thead th {
+  background: #1A1A1A;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 10px 10px;
+  text-align: center;
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+thead th.th-item { text-align: left; padding-left: 14px; }
+thead th.th-vendor { border-left: 1px solid #333; }
+thead th.th-add { background: #111; padding: 0; }
+
+.btn-add-vendor {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; height: 100%;
+  background: none; border: none; cursor: pointer;
+  color: #888; font-size: 18px; transition: color 0.15s;
+}
+.btn-add-vendor:hover { color: #fff; }
+
+/* 섹션 헤더 행 */
+tr.section-row td {
+  background: #F0EFEC;
+  padding: 8px 14px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: #888;
+  cursor: pointer;
+  user-select: none;
+}
+tr.section-row td:first-child { width: 32px; }
+tr.section-row:hover td { background: #E8E7E4; }
+
+.sec-toggle { display: inline-block; margin-right: 6px; transition: transform 0.2s; font-size: 10px; }
+.sec-toggle.open { transform: rotate(90deg); }
+
+/* 일반 항목 행 */
+tr.item-row td {
+  padding: 0;
+  border-bottom: 1px solid #F0EFEC;
+  vertical-align: middle;
+}
+tr.item-row:hover td { background: #F9F8F5; }
+tr.item-row.checked td.td-item .item-name { color: #2383E2; font-weight: 500; }
+
+td.td-check {
+  text-align: center; padding: 8px 0;
+}
+td.td-check input[type="checkbox"] {
+  width: 15px; height: 15px; accent-color: #2383E2; cursor: pointer;
+}
+
+td.td-item { padding: 8px 10px 8px 10px; }
+.item-name { font-size: 13px; color: #1A1A1A; line-height: 1.4; }
+.item-sub  { font-size: 11px; color: #ABABAB; margin-top: 1px; }
+
+/* 편집 가능한 항목명 */
+.item-name-input {
+  font-size: 13px; font-family: inherit; color: #1A1A1A;
+  background: transparent; border: none; width: 100%;
+  padding: 0; line-height: 1.4;
+}
+.item-name-input:focus { outline: none; border-bottom: 1px solid #2383E2; }
+.item-sub-input {
+  font-size: 11px; font-family: inherit; color: #ABABAB;
+  background: transparent; border: none; width: 100%;
+  padding: 0; margin-top: 2px;
+}
+.item-sub-input:focus { outline: none; border-bottom: 1px dashed #ABABAB; }
+
+td.td-price {
+  text-align: right; padding: 8px 10px;
+  border-left: 1px solid #F0EFEC;
+}
+td.td-price input[type="number"] {
+  width: 90px; padding: 4px 6px;
+  border: 1px solid #E3E2E0; border-radius: 4px;
+  font-size: 12px; font-family: inherit;
+  text-align: right; background: #FAFAFA;
+  -moz-appearance: textfield;
+}
+td.td-price input[type="number"]::-webkit-inner-spin-button,
+td.td-price input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+td.td-price input[type="number"]:focus {
+  outline: none; border-color: #2383E2; background: #fff;
+}
+.price-unit { font-size: 11px; color: #ABABAB; margin-left: 3px; }
+
+/* 항목 삭제 버튼 (커스텀 행만) */
+.btn-del-item {
+  background: none; border: none; color: #DDD; cursor: pointer;
+  font-size: 14px; padding: 0 6px; transition: color 0.15s;
+}
+.btn-del-item:hover { color: #E55; }
+
+/* 섹션 소계 행 */
+tr.subtotal-row td {
+  padding: 6px 10px;
+  font-size: 12px;
+  background: #FAF9F6;
+  border-bottom: 2px solid #E8E7E4;
+}
+tr.subtotal-row td.sub-label {
+  text-align: right; color: #ABABAB; padding-right: 6px;
+}
+tr.subtotal-row td.sub-val {
+  text-align: right; font-weight: 700; font-size: 13px; color: #444;
+  border-left: 1px solid #EBEBEA;
+}
+
+/* 항목 추가 행 */
+tr.add-row td {
+  padding: 6px 10px;
+  background: #F7F6F3;
+}
+.btn-add-item {
+  background: none; border: 1px dashed #CFCECA; border-radius: 5px;
+  padding: 5px 12px; font-size: 12px; font-family: inherit;
+  color: #ABABAB; cursor: pointer; display: flex; align-items: center; gap: 5px;
+  transition: all 0.15s;
+}
+.btn-add-item:hover { border-color: #2383E2; color: #2383E2; background: #F0F7FF; }
+
+/* 업체명 편집 */
+.vendor-name-input {
+  font-size: 12px; font-family: inherit; font-weight: 600;
+  color: #fff; background: transparent; border: none;
+  width: 100%; text-align: center; padding: 0;
+}
+.vendor-name-input:focus { outline: none; border-bottom: 1px solid #888; }
+
+.btn-del-vendor {
+  display: block; margin: 2px auto 0;
+  background: none; border: none; color: #555;
+  cursor: pointer; font-size: 10px; padding: 1px 4px;
+  transition: color 0.15s;
+}
+.btn-del-vendor:hover { color: #E55; }
+
+/* 총합 바 */
+.total-bar {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: #1A1A1A;
+  display: flex; align-items: stretch;
+  box-shadow: 0 -4px 24px rgba(0,0,0,0.18);
+  z-index: 100; overflow-x: auto;
+}
+.total-bar .total-label {
+  padding: 14px 20px;
+  display: flex; flex-direction: column; justify-content: center;
+  border-right: 1px solid #333; min-width: 160px;
+}
+.total-bar .total-label strong { font-size: 13px; color: #fff; font-weight: 700; }
+.total-bar .total-label small { font-size: 11px; color: #888; margin-top: 2px; }
+
+.total-bar .vendor-total {
+  padding: 10px 16px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border-right: 1px solid #2A2A2A; min-width: 130px;
+}
+.total-bar .vendor-total .vt-name { font-size: 11px; color: #888; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px; }
+.total-bar .vendor-total .vt-amount { font-size: 19px; font-weight: 800; color: #fff; letter-spacing: -0.5px; }
+.total-bar .vendor-total .vt-amount .unit { font-size: 11px; font-weight: 400; color: #888; margin-left: 2px; }
+.total-bar .vendor-total.best .vt-amount { color: #4CAF50; }
+.total-bar .vendor-total.best .vt-name::before { content: '🏆 '; }
+
+hr.divider { border: none; border-top: 1px solid #E8E7E4; margin: 20px 0; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="page-header">
+    <span class="page-icon">🏠</span>
+    <h1>인테리어 견적 비교</h1>
+    <div class="page-meta">
+      <span>전용 18평</span><span>방 3개</span><span>욕실 2개</span><span>판상형</span>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table id="main-table">
+      <colgroup>
+        <col class="col-check">
+        <col class="col-item">
+        <!-- vendor cols injected by JS -->
+        <col class="col-add">
+      </colgroup>
+      <thead>
+        <tr id="thead-row">
+          <th></th>
+          <th class="th-item">항목</th>
+          <!-- vendor headers injected -->
+          <th class="th-add"><button class="btn-add-vendor" onclick="addVendor()" title="업체 추가">＋</button></th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- 총합 바 -->
+<div class="total-bar" id="total-bar">
+  <div class="total-label">
+    <strong>총 견적 합계</strong>
+    <small id="checked-label">체크된 항목 없음</small>
+  </div>
+  <!-- vendor totals injected -->
+</div>
+
+<script>
+// ── 데이터 ──────────────────────────────────────────────
+const sections = [
+  {
+    id: 'required',
+    label: '필수 공사',
+    color: '#D14444',
+    open: true,
+    items: [
+      { id: 'r0', name: '전체 도배', sub: '벽지 전체 교체 (합지 / 실크 선택)', custom: false },
+      { id: 'r1', name: '전체 장판', sub: '바닥재 전체 교체 (LVT / 강화마루 등)', custom: false },
+      { id: 'r2', name: '거실 앞베란다 확장', sub: '거실 전면 베란다 확장 (단열·방음 포함)', custom: false },
+      { id: 'r3', name: '화장실 리모델링 — 바닥타일·변기·세면대 교체', sub: '메인 욕실 + 작은 욕실 (욕조 제외)', custom: false },
+      { id: 'r4', name: '시스템 에어컨 공사', sub: '거실 1대 + 방 3개 각 1대 (총 4대 배관·설치)', custom: false },
+    ]
+  },
+  {
+    id: 'optional',
+    label: '추가 검토 사항',
+    color: '#2383E2',
+    open: true,
+    items: [
+      { id: 'o0', name: '욕조 → 샤워부스 교체 (기본)', sub: '욕조 철거 후 샤워부스 설치 (칸막이 없음)', custom: false },
+      { id: 'o1', name: '샤워부스 + 반(½) 유리 칸막이', sub: '샤워 공간 절반 높이 유리 파티션 추가', custom: false },
+      { id: 'o2', name: '샤워부스 + 유리 칸막이 + 문', sub: '전면 유리 파티션 + 여닫이·슬라이딩 도어', custom: false },
+      { id: 'o3', name: '부엌 뒤 다용도실 확장 (실내 연장)', sub: '냉장고장 경계 철거 후 다용도실을 실내로 통합', custom: false },
+      { id: 'o4', name: '작은방1 (채이방) 베란다 확장', sub: '채이방 앞 베란다 확장 (단열·방음 포함)', custom: false },
+      { id: 'o5', name: '작은방2 (옷방) 베란다 확장', sub: '옷방 앞 베란다 확장 (단열·방음 포함)', custom: false },
+      { id: 'o6', name: '작은방1+2 동시 확장 (패키지)', sub: '채이방 + 옷방 베란다 2개소 동시 확장', custom: false },
+    ]
+  }
+];
+
+let vendors = [
+  { id: 'v0', name: '업체 A' },
+  { id: 'v1', name: '업체 B' },
+];
+
+// checked state: { itemId: true/false }
+const checked = {};
+// prices: { itemId: { vendorId: value } }
+const prices = {};
+
+let customCounter = 0;
+let vendorCounter = 2;
+
+function getPrice(iid, vid) {
+  return (prices[iid] && prices[iid][vid]) ? prices[iid][vid] : 0;
+}
+function setPrice(iid, vid, val) {
+  if (!prices[iid]) prices[iid] = {};
+  prices[iid][vid] = val;
+}
+function isChecked(iid) { return !!checked[iid]; }
+
+// ── 렌더 ──────────────────────────────────────────────
+function render() {
+  renderHeader();
+  renderBody();
+  renderTotalBar();
+}
+
+function renderHeader() {
+  const tr = document.getElementById('thead-row');
+  // remove old vendor ths
+  tr.querySelectorAll('.th-vendor').forEach(e => e.remove());
+  const addTh = tr.querySelector('.th-add');
+  vendors.forEach(v => {
+    const th = document.createElement('th');
+    th.className = 'th-vendor';
+    th.innerHTML = `
+      <input class="vendor-name-input" value="${v.name}" onchange="renameVendor('${v.id}', this.value)" title="업체명 편집">
+      ${vendors.length > 1 ? `<button class="btn-del-vendor" onclick="removeVendor('${v.id}')" title="업체 삭제">✕ 삭제</button>` : ''}
+    `;
+    tr.insertBefore(th, addTh);
+  });
+  // update colgroup
+  const cg = document.querySelector('colgroup');
+  cg.querySelectorAll('.col-vendor').forEach(e => e.remove());
+  const addCol = cg.querySelector('.col-add');
+  vendors.forEach(() => {
+    const col = document.createElement('col');
+    col.className = 'col-vendor';
+    cg.insertBefore(col, addCol);
+  });
+}
+
+function renderBody() {
+  const tbody = document.getElementById('tbody');
+  tbody.innerHTML = '';
+
+  sections.forEach(sec => {
+    // section header row
+    const secTr = document.createElement('tr');
+    secTr.className = 'section-row';
+    secTr.onclick = () => toggleSection(sec.id);
+    const span = 2 + vendors.length + 1;
+    secTr.innerHTML = `<td></td><td colspan="${span}">
+      <span class="sec-toggle ${sec.open ? 'open' : ''}" id="sec-toggle-${sec.id}">▶</span>
+      <span style="color:${sec.color}">${sec.label}</span>
+      <span style="font-size:11px;color:#ABABAB;font-weight:400;margin-left:6px;">· ${sec.items.length}개 항목</span>
+    </td>`;
+    tbody.appendChild(secTr);
+
+    if (sec.open) {
+      // item rows
+      sec.items.forEach(item => {
+        tbody.appendChild(makeItemRow(item, sec));
+      });
+
+      // subtotal row
+      const subTr = document.createElement('tr');
+      subTr.className = 'subtotal-row';
+      subTr.id = 'sub-' + sec.id;
+      let subTds = `<td></td><td class="sub-label">소계</td>`;
+      vendors.forEach(v => {
+        const val = calcSectionTotal(sec, v.id);
+        subTds += `<td class="sub-val" id="sub-${sec.id}-${v.id}">${val > 0 ? fmt(val) + ' 만원' : '—'}</td>`;
+      });
+      subTds += `<td></td>`;
+      subTr.innerHTML = subTds;
+      tbody.appendChild(subTr);
+
+      // add item row
+      const addTr = document.createElement('tr');
+      addTr.className = 'add-row';
+      addTr.id = 'addrow-' + sec.id;
+      addTr.innerHTML = `<td></td><td colspan="${1 + vendors.length + 1}">
+        <button class="btn-add-item" onclick="addItem('${sec.id}')">＋ 항목 추가</button>
+      </td>`;
+      tbody.appendChild(addTr);
+    }
+  });
+}
+
+function makeItemRow(item, sec) {
+  const tr = document.createElement('tr');
+  tr.className = 'item-row' + (isChecked(item.id) ? ' checked' : '');
+  tr.id = 'row-' + item.id;
+
+  let tds = `
+    <td class="td-check">
+      <input type="checkbox" ${isChecked(item.id) ? 'checked' : ''} onchange="toggleCheck('${item.id}', this)">
+    </td>
+    <td class="td-item">
+      ${item.custom
+        ? `<input class="item-name-input" value="${escHtml(item.name)}" placeholder="항목명" onchange="renameItem('${sec.id}','${item.id}','name',this.value)">
+           <input class="item-sub-input" value="${escHtml(item.sub)}" placeholder="설명 (선택)" onchange="renameItem('${sec.id}','${item.id}','sub',this.value)">`
+        : `<div class="item-name">${escHtml(item.name)}</div><div class="item-sub">${escHtml(item.sub)}</div>`
+      }
+    </td>`;
+
+  vendors.forEach(v => {
+    const val = getPrice(item.id, v.id);
+    tds += `<td class="td-price">
+      <input type="number" value="${val || ''}" placeholder="0"
+        onchange="onPriceChange('${item.id}','${v.id}',this.value)"
+        oninput="onPriceChange('${item.id}','${v.id}',this.value)">
+      <span class="price-unit">만원</span>
+    </td>`;
+  });
+
+  tds += `<td style="text-align:center;padding:0 4px;">
+    ${item.custom ? `<button class="btn-del-item" onclick="removeItem('${sec.id}','${item.id}')" title="삭제">✕</button>` : ''}
+  </td>`;
+
+  tr.innerHTML = tds;
+  return tr;
+}
+
+function calcSectionTotal(sec, vid) {
+  return sec.items.reduce((sum, item) => {
+    return sum + (isChecked(item.id) ? getPrice(item.id, vid) : 0);
+  }, 0);
+}
+
+function renderTotalBar() {
+  const bar = document.getElementById('total-bar');
+  bar.querySelectorAll('.vendor-total').forEach(e => e.remove());
+
+  // find min total among vendors with any value
+  const totals = vendors.map(v => calcGrandTotal(v.id));
+  const filled = totals.filter(t => t > 0);
+  const minVal = filled.length > 1 ? Math.min(...filled) : -1;
+
+  vendors.forEach((v, i) => {
+    const val = totals[i];
+    const isBest = val > 0 && val === minVal;
+    const div = document.createElement('div');
+    div.className = 'vendor-total' + (isBest ? ' best' : '');
+    div.id = 'vtotal-' + v.id;
+    div.innerHTML = `
+      <div class="vt-name">${escHtml(v.name)}</div>
+      <div class="vt-amount">${val > 0 ? fmt(val) : '—'}<span class="unit">${val > 0 ? '만원' : ''}</span></div>
+    `;
+    bar.appendChild(div);
+  });
+
+  // checked label
+  let cnt = Object.values(checked).filter(Boolean).length;
+  document.getElementById('checked-label').textContent =
+    cnt > 0 ? cnt + '개 항목 선택됨' : '체크된 항목 없음';
+}
+
+function calcGrandTotal(vid) {
+  let t = 0;
+  sections.forEach(sec => sec.items.forEach(item => {
+    if (isChecked(item.id)) t += getPrice(item.id, vid);
+  }));
+  return t;
+}
+
+// ── 액션 ──────────────────────────────────────────────
+function toggleCheck(iid, el) {
+  checked[iid] = el.checked;
+  const row = document.getElementById('row-' + iid);
+  if (el.checked) row.classList.add('checked');
+  else row.classList.remove('checked');
+  updateSubtotals();
+  renderTotalBar();
+}
+
+function onPriceChange(iid, vid, val) {
+  setPrice(iid, vid, parseFloat(val) || 0);
+  updateSubtotals();
+  renderTotalBar();
+}
+
+function updateSubtotals() {
+  sections.forEach(sec => {
+    vendors.forEach(v => {
+      const el = document.getElementById(`sub-${sec.id}-${v.id}`);
+      if (!el) return;
+      const val = calcSectionTotal(sec, v.id);
+      el.textContent = val > 0 ? fmt(val) + ' 만원' : '—';
+    });
+  });
+}
+
+function toggleSection(secId) {
+  const sec = sections.find(s => s.id === secId);
+  sec.open = !sec.open;
+  renderBody();
+}
+
+function addVendor() {
+  vendors.push({ id: 'v' + vendorCounter++, name: '업체 ' + String.fromCharCode(65 + vendors.length) });
+  render();
+}
+
+function removeVendor(vid) {
+  if (vendors.length <= 1) return alert('업체는 최소 1개 이상 필요합니다.');
+  vendors = vendors.filter(v => v.id !== vid);
+  render();
+}
+
+function renameVendor(vid, name) {
+  const v = vendors.find(v => v.id === vid);
+  if (v) v.name = name;
+  renderTotalBar();
+}
+
+function addItem(secId) {
+  const sec = sections.find(s => s.id === secId);
+  const newId = 'c' + customCounter++;
+  sec.items.push({ id: newId, name: '', sub: '', custom: true });
+  renderBody();
+  // focus new item name input
+  setTimeout(() => {
+    const inp = document.querySelector(`#row-${newId} .item-name-input`);
+    if (inp) inp.focus();
+  }, 50);
+}
+
+function removeItem(secId, itemId) {
+  const sec = sections.find(s => s.id === secId);
+  sec.items = sec.items.filter(i => i.id !== itemId);
+  delete checked[itemId];
+  delete prices[itemId];
+  renderBody();
+  renderTotalBar();
+}
+
+function renameItem(secId, itemId, field, val) {
+  const sec = sections.find(s => s.id === secId);
+  const item = sec.items.find(i => i.id === itemId);
+  if (item) item[field] = val;
+}
+
+// ── 유틸 ──────────────────────────────────────────────
+function fmt(n) { return n.toLocaleString('ko-KR'); }
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── localStorage 저장 / 불러오기 ──────────────────────
+const STORAGE_KEY = 'interior_estimate_v1';
+
+function saveToStorage() {
+  try {
+    const data = {
+      vendors,
+      prices,
+      checked,
+      customCounter,
+      vendorCounter,
+      customItems: sections.map(sec => ({
+        id: sec.id,
+        open: sec.open,
+        items: sec.items.filter(i => i.custom)
+      }))
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch(e) {}
+}
+
+function loadFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+
+    // 업체
+    if (data.vendors && data.vendors.length) vendors = data.vendors;
+    vendorCounter = data.vendorCounter || vendors.length;
+
+    // 가격 / 체크
+    if (data.prices) Object.assign(prices, data.prices);
+    if (data.checked) Object.assign(checked, data.checked);
+
+    // 커스텀 항목 복원
+    if (data.customItems) {
+      data.customItems.forEach(ci => {
+        const sec = sections.find(s => s.id === ci.id);
+        if (!sec) return;
+        sec.open = ci.open !== undefined ? ci.open : true;
+        ci.items.forEach(item => {
+          if (!sec.items.find(i => i.id === item.id)) {
+            sec.items.push(item);
+          }
+        });
+      });
+    }
+    customCounter = data.customCounter || 0;
+  } catch(e) {}
+}
+
+// 모든 변경마다 저장 (기존 함수들에 훅)
+const _orig_toggleCheck = toggleCheck;
+toggleCheck = function(iid, el) { _orig_toggleCheck(iid, el); saveToStorage(); };
+
+const _orig_onPriceChange = onPriceChange;
+onPriceChange = function(iid, vid, val) { _orig_onPriceChange(iid, vid, val); saveToStorage(); };
+
+const _orig_renameVendor = renameVendor;
+renameVendor = function(vid, name) { _orig_renameVendor(vid, name); saveToStorage(); };
+
+const _orig_addVendor = addVendor;
+addVendor = function() { _orig_addVendor(); saveToStorage(); };
+
+const _orig_removeVendor = removeVendor;
+removeVendor = function(vid) { _orig_removeVendor(vid); saveToStorage(); };
+
+const _orig_addItem = addItem;
+addItem = function(secId) { _orig_addItem(secId); saveToStorage(); };
+
+const _orig_removeItem = removeItem;
+removeItem = function(secId, itemId) { _orig_removeItem(secId, itemId); saveToStorage(); };
+
+const _orig_renameItem = renameItem;
+renameItem = function(secId, itemId, field, val) { _orig_renameItem(secId, itemId, field, val); saveToStorage(); };
+
+const _orig_toggleSection = toggleSection;
+toggleSection = function(secId) { _orig_toggleSection(secId); saveToStorage(); };
+
+// ── 초기 렌더 ──────────────────────────────────────────
+loadFromStorage();
+render();
+</script>
+</body>
+</html>
